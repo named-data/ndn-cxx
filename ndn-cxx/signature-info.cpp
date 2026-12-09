@@ -24,9 +24,14 @@
 #include "ndn-cxx/util/string-helper.hpp"
 
 #include <algorithm>
+#include <array>
 #include <boost/range/adaptor/reversed.hpp>
 
 namespace ndn {
+
+static constexpr std::array ORDERED_TYPES{
+  tlv::SignatureNonce, tlv::SignatureTime, tlv::SignatureSeqNum, tlv::ValidityPeriod
+};
 
 SignatureInfo::SignatureInfo() = default;
 
@@ -66,10 +71,17 @@ SignatureInfo::wireEncode(EncodingImpl<TAG>& encoder, SignatureInfo::Type type) 
 
   size_t totalLength = 0;
 
-  // m_otherTlvs contains (if set) SignatureNonce, SignatureTime, SignatureSeqNum, ValidityPeriod,
-  // and AdditionalDescription, as well as any custom elements added by the user
   for (const auto& block : m_otherTlvs | boost::adaptors::reversed) {
-    totalLength += prependBlock(encoder, block);
+    if (std::find(ORDERED_TYPES.begin(), ORDERED_TYPES.end(), block.type()) == ORDERED_TYPES.end()) {
+      totalLength += prependBlock(encoder, block);
+    }
+  }
+  for (auto fieldType : ORDERED_TYPES | boost::adaptors::reversed) {
+    for (const auto& block : m_otherTlvs) {
+      if (block.type() == fieldType) {
+        totalLength += prependBlock(encoder, block);
+      }
+    }
   }
 
   if (m_keyLocator) {

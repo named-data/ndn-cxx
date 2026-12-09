@@ -1,6 +1,6 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * Copyright (c) 2013-2024 Regents of the University of California.
+ * Copyright (c) 2013-2026 Regents of the University of California.
  *
  * This file is part of ndn-cxx library (NDN C++ library with eXperimental eXtensions).
  *
@@ -297,6 +297,34 @@ BOOST_AUTO_TEST_CASE(EncodeDecode)
   BOOST_CHECK(!info.getNonce());
   BOOST_CHECK(!info.getTime());
   BOOST_CHECK(!info.getSeqNum());
+}
+
+BOOST_AUTO_TEST_CASE(FieldOrder,
+  * ut::description("test for bug #5395"))
+{
+  const auto now = time::getUnixEpoch();
+  const std::vector<uint32_t> expected{
+    tlv::SignatureType, tlv::KeyLocator, tlv::SignatureNonce, tlv::SignatureTime,
+    tlv::SignatureSeqNum, tlv::ValidityPeriod, tlv::AdditionalDescription, 102
+  };
+
+  for (auto type : {SignatureInfo::Type::Data, SignatureInfo::Type::Interest}) {
+    SignatureInfo info(tlv::SignatureSha256WithEcdsa, KeyLocator("/test/key"));
+    info.addCustomTlv(Block(tlv::AdditionalDescription));
+    info.setValidityPeriod(security::ValidityPeriod(now, now + 1_day));
+    info.setSeqNum(42);
+    info.addCustomTlv("660101"_block);
+    info.setTime(now);
+    info.setNonce(std::vector<uint8_t>{1, 2});
+
+    const auto& wire = info.wireEncode(type);
+    wire.parse();
+    std::vector<uint32_t> actual;
+    for (const auto& element : wire.elements()) {
+      actual.push_back(element.type());
+    }
+    BOOST_TEST(actual == expected, boost::test_tools::per_element());
+  }
 }
 
 BOOST_AUTO_TEST_CASE(DecodeError)

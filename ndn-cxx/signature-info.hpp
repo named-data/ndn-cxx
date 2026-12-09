@@ -1,6 +1,6 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * Copyright (c) 2013-2023 Regents of the University of California.
+ * Copyright (c) 2013-2026 Regents of the University of California.
  *
  * This file is part of ndn-cxx library (NDN C++ library with eXperimental eXtensions).
  *
@@ -72,9 +72,9 @@ public:
    *  @param encoder EncodingEstimator or EncodingBuffer instance
    *  @param type Which type of SignatureInfo block to encode
    *
-   *  Elements are encoded in the following order: `SignatureType`, `%KeyLocator` (if present), and
-   *  other elements in the order they were set (changing the value of an already present element
-   *  will not change that element's encoding order).
+   *  `SignatureType`, `%KeyLocator`, `SignatureNonce`, `SignatureTime`, `SignatureSeqNum`, and
+   *  `ValidityPeriod` are encoded in this order when present, followed by other elements in
+   *  the order they were added.
    */
   template<encoding::Tag TAG>
   size_t
@@ -83,9 +83,8 @@ public:
   /** @brief Encode to wire format
    *  @param type Which type of SignatureInfo block to encode
    *
-   *  Elements are encoded in the following order: `SignatureType`, `%KeyLocator` (if present), and
-   *  other elements in the order they were set (changing the value of an already present element
-   *  will not change that element's encoding order).
+   *  Returns the cached encoding if available. Otherwise, elements are encoded in protocol
+   *  order, followed by extensions in the order they were added.
    */
   const Block&
   wireEncode(Type type = Type::Data) const;
